@@ -90,7 +90,6 @@ npm run dev
 ## Roadmap
 
 - Optional accounts for longer-lived bins
-- Request search
 
 ## License
 
