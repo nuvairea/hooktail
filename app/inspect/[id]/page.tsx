@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Form from 'next/form';
 import { headers } from 'next/headers';
 import { neon } from '@neondatabase/serverless';
 import CopyButton from './copy-button';
@@ -21,9 +22,9 @@ export const metadata: Metadata = {
 
 export const dynamic = 'force-dynamic';
 
-export default async function InspectPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ r?: string; tab?: string; m?: string }> }) {
+export default async function InspectPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ r?: string; tab?: string; m?: string; q?: string }> }) {
   const { id } = await params;
-  const { r, tab = 'body', m = 'all' } = await searchParams;
+  const { r, tab = 'body', m = 'all', q = '' } = await searchParams;
 
   const sql = neon(process.env.DATABASE_URL_POOLED!);
 
@@ -41,13 +42,17 @@ export default async function InspectPage({ params, searchParams }: { params: Pr
     ORDER BY created_at DESC
   `) as Row[];
 
+  const needle = q.trim().toLowerCase();
+  const searched = needle ? rows.filter((x) => [x.path, x.query, x.body].some((f) => (f ?? '').toLowerCase().includes(needle))) : rows;
+
   // method filter: counts come from all rows, the list shows only the active method
   const counts = new Map<string, number>();
-  for (const x of rows) counts.set(x.method, (counts.get(x.method) ?? 0) + 1);
+  for (const x of searched) counts.set(x.method, (counts.get(x.method) ?? 0) + 1);
   const methods = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   const active = methods.some(([name]) => name.toLowerCase() === m.toLowerCase()) ? m.toLowerCase() : 'all';
-  const visible = active === 'all' ? rows : rows.filter((x) => x.method.toLowerCase() === active);
+  const visible = active === 'all' ? searched : searched.filter((x) => x.method.toLowerCase() === active);
   const mq = active === 'all' ? '' : `&m=${active}`;
+  const sq = needle ? `&q=${encodeURIComponent(q.trim())}` : '';
 
   const h = await headers();
   const proto = h.get('x-forwarded-proto') ?? 'http';
@@ -56,7 +61,7 @@ export default async function InspectPage({ params, searchParams }: { params: Pr
   const selected = visible.find((x) => String(x.id) === r) ?? visible[0];
 
   // on phones: show the list OR the detail. on desktop: both.
-  const mobileDetail = Boolean(r) && visible.length > 0;
+  const mobileDetail = Boolean(r) && visible.some((x) => String(x.id) === r);
   const hideOnMobile = visible.length > 0 && !mobileDetail;
 
   let curl = '';
@@ -104,14 +109,40 @@ export default async function InspectPage({ params, searchParams }: { params: Pr
         </div>
 
         {rows.length > 0 && (
+          <>
+            <Form action={`/inspect/${id}`} className='mt-5 flex items-center gap-2 rounded-lg border border-line bg-panel px-3 focus-within:border-accent'>
+              <input
+                type='search'
+                name='q'
+                defaultValue={q}
+                placeholder='search path, query, body'
+                autoComplete='off'
+                className='h-10 min-w-0 flex-1 bg-transparent text-xs text-white outline-none placeholder:text-muted'
+              />
+              {active !== 'all' && <input type='hidden' name='m' value={active} />}
+              {needle && (
+                <Link href={`/inspect/${id}${mq.replace('&', '?')}`} aria-label='clear search' className='text-xs'>
+                  ✕
+                </Link>
+              )}
+            </Form>
+            {needle && (
+              <p className='mt-2 text-[11px]'>
+                {searched.length} {searched.length === 1 ? 'match' : 'matches'}
+              </p>
+            )}
+          </>
+        )}
+
+        {rows.length > 0 && (
           <div className='mt-5 flex gap-4 overflow-x-auto whitespace-nowrap border-b border-line pb-3 text-[11px]'>
-            <Link href={`/inspect/${id}`} className={active === 'all' ? 'text-accent' : ''}>
-              {active === 'all' && '· '}all {rows.length}
+            <Link href={`/inspect/${id}${sq.replace('&', '?')}`} className={active === 'all' ? 'text-accent' : ''}>
+              {active === 'all' && '· '}all {searched.length}
             </Link>
             {methods.map(([method, n]) => {
               const key = method.toLowerCase();
               return (
-                <Link key={method} href={`?m=${key}`} className={active === key ? 'text-accent' : ''}>
+                <Link key={method} href={`?m=${key}${sq}`} className={active === key ? 'text-accent' : ''}>
                   {active === key && '· '}
                   {key} {n}
                 </Link>
@@ -124,7 +155,7 @@ export default async function InspectPage({ params, searchParams }: { params: Pr
           {visible.map((x) => (
             <Link
               key={x.id}
-              href={`?r=${x.id}${mq}`}
+              href={`?r=${x.id}${mq}${sq}`}
               className={`flex items-center justify-between rounded-lg border bg-panel p-3 ${selected && x.id === selected.id ? 'md:border-accent border-line' : 'border-line'}`}
             >
               <span className='flex items-center gap-3'>
@@ -138,6 +169,16 @@ export default async function InspectPage({ params, searchParams }: { params: Pr
             </Link>
           ))}
         </div>
+
+        {rows.length > 0 && visible.length === 0 && (
+          <div className='mt-4 flex flex-col items-center rounded-lg border border-dashed border-line px-6 py-8 text-center'>
+            <p className='text-white'>no matches</p>
+            <p className='mt-2 text-xs'>nothing in this bin has &quot;{q.trim()}&quot; in its path, query or body.</p>
+            <Link href={`/inspect/${id}${mq.replace('&', '?')}`} className='mt-4 rounded-lg border border-line px-4 py-2 text-xs text-white'>
+              clear search
+            </Link>
+          </div>
+        )}
 
         {rows.length === 0 && (
           <div className='mt-5 flex min-h-72 flex-col items-center justify-center rounded-lg border border-dashed border-line px-6 text-center md:hidden'>
@@ -160,7 +201,7 @@ export default async function InspectPage({ params, searchParams }: { params: Pr
 
         {selected && (
           <>
-            <Link href={active === 'all' ? `/inspect/${id}` : `/inspect/${id}?m=${active}`} className='mb-6 block text-xs md:hidden'>
+            <Link href={`/inspect/${id}${(mq + sq).replace('&', '?')}`} className='mb-6 block text-xs md:hidden'>
               ← requests
             </Link>
 
@@ -174,7 +215,7 @@ export default async function InspectPage({ params, searchParams }: { params: Pr
 
             <div className='mt-6 flex border-b border-line text-xs'>
               {['body', 'headers', 'query'].map((t) => (
-                <Link key={t} href={`?r=${selected.id}&tab=${t}${mq}`} className={`-mb-px flex-1 border-b-2 py-3 text-center ${tab === t ? 'border-accent text-accent' : 'border-transparent'}`}>
+                <Link key={t} href={`?r=${selected.id}&tab=${t}${mq}${sq}`} className={`-mb-px flex-1 border-b-2 py-3 text-center ${tab === t ? 'border-accent text-accent' : 'border-transparent'}`}>
                   {t}
                 </Link>
               ))}
