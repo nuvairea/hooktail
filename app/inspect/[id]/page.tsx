@@ -53,6 +53,8 @@ export default async function InspectPage({ params, searchParams }: { params: Pr
   const visible = active === 'all' ? searched : searched.filter((x) => x.method.toLowerCase() === active);
   const mq = active === 'all' ? '' : `&m=${active}`;
   const sq = needle ? `&q=${encodeURIComponent(q.trim())}` : '';
+  const hitsIn = (x: Row) =>
+    needle ? (['path', 'query', 'body'] as const).filter((f) => (x[f] ?? '').toLowerCase().includes(needle)) : [];
 
   const h = await headers();
   const proto = h.get('x-forwarded-proto') ?? 'http';
@@ -112,7 +114,8 @@ export default async function InspectPage({ params, searchParams }: { params: Pr
           <>
             <Form action={`/inspect/${id}`} className='mt-5 flex items-center gap-2 rounded-lg border border-line bg-panel px-3 focus-within:border-accent'>
               <input
-                type='search'
+                type='text'
+                enterKeyHint='search'
                 name='q'
                 defaultValue={q}
                 placeholder='search path, query, body'
@@ -162,7 +165,10 @@ export default async function InspectPage({ params, searchParams }: { params: Pr
                 <MethodPill method={x.method} />
                 <span>
                   <span className='block text-white'>{x.path || '/'}</span>
-                  <span className='block text-[11px]'>{timeAgo(x.created_at)}</span>
+                  <span className='block text-[11px]'>
+                    {timeAgo(x.created_at)}
+                    {hitsIn(x).length > 0 && <span className='text-accent'> · in {hitsIn(x).join(', ')}</span>}
+                  </span>
                 </span>
               </span>
               <span className='text-[11px]'>{size(x.body)}</span>
