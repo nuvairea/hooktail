@@ -88,7 +88,7 @@ export default async function InspectPage({ params, searchParams }: { params: Pr
   const body = formatBody(selected?.body ?? null);
 
   return (
-    <div className='min-h-screen md:grid md:grid-cols-[360px_1fr]'>
+    <div className='min-h-dvh md:grid md:grid-cols-[360px_1fr]'>
       <Refresher />
       {/* left pane: bin info + request list */}
       <aside className={`border-line p-5 md:block md:border-r ${mobileDetail ? 'hidden' : ''}`}>

@@ -30,7 +30,7 @@ export default async function Home() {
 
 function SlowDown() {
   return (
-    <main className='flex min-h-screen flex-col p-5'>
+    <main className='flex min-h-dvh flex-col p-5'>
       <p className='text-white'>
         <span className='mr-2 text-accent'>●</span>hooktail
       </p>
