@@ -6,10 +6,12 @@ export default function CopyButton({
   text,
   label,
   primary = false,
+  shortcut,
 }: {
   text: string;
   label: string;
   primary?: boolean;
+  shortcut?: 'curl' | 'body';
 }) {
   const [status, setStatus] = useState<'copied' | 'failed' | null>(null);
   const feedbackTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -52,6 +54,7 @@ export default function CopyButton({
   return (
     <button
       onClick={copy}
+      data-copy={shortcut}
       className={
         primary
           ? 'cursor-pointer rounded-md bg-accent px-4 py-3 text-xs font-bold text-bg'
