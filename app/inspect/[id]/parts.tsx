@@ -1,9 +1,9 @@
 const methodStyle: Record<string, string> = {
-  GET: 'bg-green-400/10 text-green-400',
-  POST: 'bg-accent/10 text-accent',
-  PUT: 'bg-sky-400/10 text-sky-400',
-  PATCH: 'bg-sky-400/10 text-sky-400',
-  DELETE: 'bg-amber-400/10 text-amber-400',
+  GET: 'text-green-400',
+  POST: 'text-blue-300',
+  PUT: 'text-cyan-300',
+  PATCH: 'text-cyan-300',
+  DELETE: 'text-amber-400',
 };
 
 // splits pretty JSON into tokens and colors keys, strings, numbers, literals
@@ -44,8 +44,8 @@ export function Json({ text }: { text: string }) {
   );
 }
 
-export function MethodPill({ method }: { method: string }) {
-  return <span className={`rounded px-2 py-1 text-[10px] ${methodStyle[method] ?? 'bg-line text-muted'}`}>{method}</span>;
+export function MethodPill({ method, className = '' }: { method: string; className?: string }) {
+  return <span className={`text-[11px] font-semibold ${methodStyle[method] ?? 'text-muted'} ${className}`}>{method}</span>;
 }
 
 export function KeyValueList({ entries, empty }: { entries: [string, string][]; empty: string }) {
