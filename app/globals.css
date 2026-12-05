@@ -14,3 +14,7 @@ body {
   color: var(--color-muted);
   font-family: var(--font-jetbrains-mono), monospace;
 }
+
+input[name="q"] {
+  caret-shape: block;
+}
