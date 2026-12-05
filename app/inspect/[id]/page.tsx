@@ -144,7 +144,7 @@ export default async function InspectPage({ params, searchParams }: { params: Pr
         )}
 
         {rows.length > 0 && (
-          <div className='mt-5 flex flex-wrap gap-x-4 gap-y-1 border-b border-line pb-3 text-[11px]'>
+          <div className='subtle-scroll mt-5 flex gap-4 overflow-x-auto whitespace-nowrap border-b border-line pb-1 text-[11px]'>
             <Link href={`/inspect/${id}${sq.replace('&', '?')}`} className={active === 'all' ? 'text-accent' : ''}>
               {active === 'all' && '· '}all {searched.length}
             </Link>
