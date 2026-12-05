@@ -54,8 +54,7 @@ export default async function InspectPage({ params, searchParams }: { params: Pr
   const visible = active === 'all' ? searched : searched.filter((x) => x.method.toLowerCase() === active);
   const mq = active === 'all' ? '' : `&m=${active}`;
   const sq = needle ? `&q=${encodeURIComponent(q.trim())}` : '';
-  const hitsIn = (x: Row) =>
-    needle ? (['path', 'query', 'body'] as const).filter((f) => (x[f] ?? '').toLowerCase().includes(needle)) : [];
+  const hitsIn = (x: Row) => (needle ? (['path', 'query', 'body'] as const).filter((f) => (x[f] ?? '').toLowerCase().includes(needle)) : []);
 
   const h = await headers();
   const proto = h.get('x-forwarded-proto') ?? 'http';
@@ -106,7 +105,9 @@ export default async function InspectPage({ params, searchParams }: { params: Pr
         <div className='mt-5 rounded-lg border border-line bg-panel p-4'>
           <p className='text-[11px]'>send requests to</p>
           <div className='mt-2 flex items-center justify-between gap-3'>
-            <p title={binUrl} className='min-w-0 truncate text-white'>{binUrl}</p>
+            <p title={binUrl} className='min-w-0 truncate text-white'>
+              {binUrl}
+            </p>
             <CopyButton text={binUrl} label='copy' />
           </div>
           <p className='mt-3 break-all rounded-md border border-line bg-bg p-3 text-[11px]'>$ curl -X POST {binUrl} -d &apos;hello&apos;</p>
@@ -115,7 +116,9 @@ export default async function InspectPage({ params, searchParams }: { params: Pr
         {rows.length > 0 && (
           <>
             <Form action={`/inspect/${id}`} className='mt-5 flex items-center gap-2 border-b border-line focus-within:border-accent'>
-              <span aria-hidden='true' className='text-accent'>❯</span>
+              <span aria-hidden='true' className='text-accent'>
+                ❯
+              </span>
               <input
                 type='text'
                 enterKeyHint='search'
@@ -141,7 +144,7 @@ export default async function InspectPage({ params, searchParams }: { params: Pr
         )}
 
         {rows.length > 0 && (
-          <div className='mt-5 flex gap-4 overflow-x-auto whitespace-nowrap border-b border-line pb-3 text-[11px]'>
+          <div className='mt-5 flex flex-wrap gap-x-4 gap-y-1 border-b border-line pb-3 text-[11px]'>
             <Link href={`/inspect/${id}${sq.replace('&', '?')}`} className={active === 'all' ? 'text-accent' : ''}>
               {active === 'all' && '· '}all {searched.length}
             </Link>
