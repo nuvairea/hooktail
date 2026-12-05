@@ -3,10 +3,11 @@ import Form from 'next/form';
 import { headers } from 'next/headers';
 import { neon } from '@neondatabase/serverless';
 import CopyButton from './copy-button';
-import { type Row, timeAgo, timeUntil, size, formatBody } from './format';
+import { type Row, timeAgo, ago, timeUntil, size, formatBody, preview } from './format';
 import { Json, MethodPill, KeyValueList } from './parts';
 import { notFound } from 'next/navigation';
 import Refresher from './refresher';
+import Shortcuts from './shortcuts';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
@@ -90,8 +91,9 @@ export default async function InspectPage({ params, searchParams }: { params: Pr
   const body = formatBody(selected?.body ?? null);
 
   return (
-    <div className='min-h-dvh md:grid md:grid-cols-[360px_1fr]'>
+    <div className='min-h-dvh md:grid md:grid-cols-[360px_1fr] md:pb-12'>
       <Refresher />
+      <Shortcuts ids={visible.map((x) => String(x.id))} selectedId={selected ? String(selected.id) : null} tab={['headers', 'query'].includes(tab) ? tab : 'body'} suffix={mq + sq} />
       {/* left pane: bin info + request list */}
       <aside className={`border-line p-5 md:block md:border-r ${mobileDetail ? 'hidden' : ''}`}>
         <p className='text-white'>
@@ -104,15 +106,16 @@ export default async function InspectPage({ params, searchParams }: { params: Pr
         <div className='mt-5 rounded-lg border border-line bg-panel p-4'>
           <p className='text-[11px]'>send requests to</p>
           <div className='mt-2 flex items-center justify-between gap-3'>
-            <p className='break-all text-white'>{binUrl}</p>
-            <CopyButton text={binUrl} label='copy' primary />
+            <p title={binUrl} className='min-w-0 truncate text-white'>{binUrl}</p>
+            <CopyButton text={binUrl} label='copy' />
           </div>
           <p className='mt-3 break-all rounded-md border border-line bg-bg p-3 text-[11px]'>$ curl -X POST {binUrl} -d &apos;hello&apos;</p>
         </div>
 
         {rows.length > 0 && (
           <>
-            <Form action={`/inspect/${id}`} className='mt-5 flex items-center gap-2 rounded-lg border border-line bg-panel px-3 focus-within:border-accent'>
+            <Form action={`/inspect/${id}`} className='mt-5 flex items-center gap-2 border-b border-line focus-within:border-accent'>
+              <span aria-hidden='true' className='text-accent'>❯</span>
               <input
                 type='text'
                 enterKeyHint='search'
@@ -120,7 +123,7 @@ export default async function InspectPage({ params, searchParams }: { params: Pr
                 defaultValue={q}
                 placeholder='search path, query, body'
                 autoComplete='off'
-                className='h-10 min-w-0 flex-1 bg-transparent text-xs text-white outline-none placeholder:text-muted'
+                className='h-10 min-w-0 flex-1 bg-transparent text-xs text-white caret-accent outline-none placeholder:text-muted'
               />
               {active !== 'all' && <input type='hidden' name='m' value={active} />}
               {needle && (
@@ -154,24 +157,25 @@ export default async function InspectPage({ params, searchParams }: { params: Pr
           </div>
         )}
 
-        <div className='mt-4 space-y-2'>
+        <div className='mt-4 space-y-1'>
           {visible.map((x) => (
             <Link
               key={x.id}
+              data-row={x.id}
               href={`?r=${x.id}${mq}${sq}`}
-              className={`flex items-center justify-between rounded-lg border bg-panel p-3 ${selected && x.id === selected.id ? 'md:border-accent border-line' : 'border-line'}`}
+              className={`flex items-start gap-3 rounded-lg p-3 hover:bg-panel ${selected && x.id === selected.id ? 'md:bg-[#181818]' : ''}`}
             >
-              <span className='flex items-center gap-3'>
-                <MethodPill method={x.method} />
-                <span>
-                  <span className='block text-white'>{x.path || '/'}</span>
-                  <span className='block text-[11px]'>
-                    {timeAgo(x.created_at)}
-                    {hitsIn(x).length > 0 && <span className='text-accent'> · in {hitsIn(x).join(', ')}</span>}
-                  </span>
+              <MethodPill method={x.method} className='w-14 shrink-0 pt-0.5' />
+              <span className='min-w-0 flex-1'>
+                <span className='block truncate text-white'>{x.path || '/'}</span>
+                <span className='block truncate text-[11px]'>
+                  {hitsIn(x).length > 0 && <span className='text-accent'>in {hitsIn(x).join(', ')} · </span>}
+                  {preview(x)}
                 </span>
               </span>
-              <span className='text-[11px]'>{size(x.body)}</span>
+              <span className='shrink-0 whitespace-nowrap pt-0.5 text-[11px]'>
+                {size(x.body)} · {ago(x.created_at)}
+              </span>
             </Link>
           ))}
         </div>
@@ -238,8 +242,8 @@ export default async function InspectPage({ params, searchParams }: { params: Pr
             </div>
 
             <div className='mt-6 flex flex-col gap-3 md:flex-row'>
-              <CopyButton text={curl} label='copy as curl' primary />
-              <CopyButton text={copyText} label={copyLabel} />
+              <CopyButton text={curl} label='copy as curl' primary shortcut='curl' />
+              <CopyButton text={copyText} label={copyLabel} shortcut='body' />
             </div>
           </>
         )}
