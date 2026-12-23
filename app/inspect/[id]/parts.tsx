@@ -5,7 +5,7 @@ const methodStyle: Record<string, string> = {
   PATCH: 'text-purple-300',
   DELETE: 'text-red-400',
   HEAD: 'text-pink-400',
-  OPTIONS: 'text-gray',
+  OPTIONS: 'text-gray-400',
 };
 
 // splits pretty JSON into tokens and colors keys, strings, numbers, literals
