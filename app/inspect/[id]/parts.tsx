@@ -1,9 +1,11 @@
 const methodStyle: Record<string, string> = {
   GET: 'text-green-400',
   POST: 'text-blue-300',
-  PUT: 'text-cyan-300',
-  PATCH: 'text-cyan-300',
-  DELETE: 'text-amber-400',
+  PUT: 'text-yellow-300',
+  PATCH: 'text-purple-300',
+  DELETE: 'text-red-400',
+  HEAD: 'text-pink-400',
+  OPTIONS: 'text-gray',
 };
 
 // splits pretty JSON into tokens and colors keys, strings, numbers, literals
