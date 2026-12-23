@@ -31,8 +31,23 @@ export function size(body: string | null) {
   return n < 1024 ? `${n} B` : `${(n / 1024).toFixed(1)} KB`;
 }
 
-export function formatBody(body: string | null) {
+export function formatBody(body: string | null, contentType?: string) {
   if (!body) return { text: '', json: false };
+
+  if (contentType?.startsWith('application/x-www-form-urlencoded')) {
+    const params = new URLSearchParams(body);
+    const result = Object.fromEntries(
+      [...params.keys()].map((key) => [
+        key,
+        params.getAll(key).length === 1 ? params.get(key) : params.getAll(key),
+      ]));
+
+    return {
+      text: JSON.stringify(result, null, 2),
+      json: true,
+    };
+  }
+
   try {
     return { text: JSON.stringify(JSON.parse(body), null, 2), json: true };
   } catch {
