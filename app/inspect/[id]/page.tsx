@@ -87,7 +87,7 @@ export default async function InspectPage({ params, searchParams }: { params: Pr
       copyText = selected.body ?? '';
     }
   }
-  const body = formatBody(selected?.body ?? null);
+  const body = formatBody(selected?.body ?? null, selected?.headers['content-type']);
 
   return (
     <div className='min-h-dvh md:grid md:grid-cols-[360px_1fr] md:pb-12'>
@@ -236,8 +236,8 @@ export default async function InspectPage({ params, searchParams }: { params: Pr
 
             <div className='mt-4'>
               {tab === 'body' && (
-                <div className='overflow-x-auto rounded-lg border border-line bg-panel p-4 text-xs'>
-                  <pre>{!body.text ? 'no body' : body.json ? <Json text={body.text} /> : body.text}</pre>
+                <div className='overflow-hidden rounded-lg border border-line bg-panel p-4 text-xs'>
+                  <pre className='w-full max-w-full whitespace-pre-wrap wrap-anywhere'>{!body.text ? 'no body' : body.json ? <Json text={body.text} /> : body.text}</pre>
                 </div>
               )}
               {tab === 'headers' && <KeyValueList entries={Object.entries(selected.headers)} empty='no headers' />}
