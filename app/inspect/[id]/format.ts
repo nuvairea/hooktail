@@ -31,16 +31,26 @@ export function size(body: string | null) {
   return n < 1024 ? `${n} B` : `${(n / 1024).toFixed(1)} KB`;
 }
 
+function parse(value: string) {
+  try {
+    const parsed = JSON.parse(value);
+    return parsed !== null && typeof parsed === 'object' ? parsed : value;
+  } catch {
+    return value;
+  }
+}
+
 export function formatBody(body: string | null, contentType?: string) {
   if (!body) return { text: '', json: false };
 
   if (contentType?.startsWith('application/x-www-form-urlencoded')) {
     const params = new URLSearchParams(body);
     const result = Object.fromEntries(
-      [...params.keys()].map((key) => [
-        key,
-        params.getAll(key).length === 1 ? params.get(key) : params.getAll(key),
-      ]));
+      [...new Set(params.keys())].map((key) => {
+        const values = params.getAll(key).map(parse);
+        return [key, values.length === 1 ? values[0] : values];
+      })
+    );
 
     return {
       text: JSON.stringify(result, null, 2),
