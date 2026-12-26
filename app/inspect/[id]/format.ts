@@ -74,8 +74,11 @@ export function ago(date: string | Date) {
 }
 
 // one-line payload preview for the request list
-export function preview(x: { body: string | null; query: string | null }) {
-  const b = (x.body ?? '').slice(0, 160).replace(/\s+/g, ' ').trim();
+export function preview(x: { body: string | null; query: string | null; headers: Record<string, string> }) {
+  const ct = x.headers['content-type'];
+  const isForm = ct?.startsWith('application/x-www-form-urlencoded');
+  const text = isForm ? formatBody(x.body, ct).text : (x.body ?? '');
+  const b = text.slice(0, 160).replace(/\s+/g, ' ').trim();
   if (b) return b;
   return x.query ? `?${x.query}` : 'no body';
 }
